@@ -14,6 +14,9 @@ end
 
 local function clone_value(v)
     if type(v) ~= "table" then return v end
+    -- Tables with a metatable are sentinels (alter.NULL) or opaque values:
+    -- they keep their identity.
+    if getmetatable(v) ~= nil then return v end
     local res = {}
     for k, val in pairs(v) do
         res[k] = clone_value(val)

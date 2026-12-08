@@ -104,6 +104,7 @@ run_spec("json-backend.tests.isolation_spec")
 print("\n=== 3. TOML Backend Specs ===")
 run_spec("toml-backend.tests.conformance_spec")
 run_spec("toml-backend.tests.toml_specific_spec")
+run_spec("toml-backend.tests.toml_lossless_spec")
 run_spec("toml-backend.tests.isolation_spec")
 
 print("\n=== 3a. Minecraft options Backend Specs ===")
@@ -176,7 +177,8 @@ describe("End-to-End Real Document Mutations", function()
         assert_true(res1.changed)
         assert_match(res1.text, "# Manifest")
         assert_match(res1.text, 'version = "0.2.0"')
-        assert_match(res1.text, 'moonstone/valua = "%^0.2.2"')
+        -- '/' is not allowed in a bare key: the key must be quoted.
+        assert_match(res1.text, '"moonstone/valua" = "%^0.2.2"')
 
         -- Second run on result text
         local doc2 = alter.parse(res1.text, toml)
