@@ -1,0 +1,27 @@
+manifest_version = 2
+
+[package]
+name = "moonstone/alter-mcoptions"
+version = "0.3.0"
+kind = "lib"
+description = "Alter backend for Minecraft options.txt (key:value lines)"
+
+[interpreter]
+name = "lua"
+version = "5.4"
+abi = "5.4"
+
+[scripts]
+test = "lua ./tests/runner.lua"
+package = "moon exec ballad -- play partiture.lua"
+
+[[dependencies]]
+name = "moonstone/ballad"
+constraint = "^0.4.0"
+role = "tool"
+
+[[dependencies]]
+name = "moonstone/alter"
+constraint = "path:../host"
+registry = "path"
+role = "runtime"

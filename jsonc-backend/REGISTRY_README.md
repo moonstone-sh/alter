@@ -20,4 +20,4 @@ doc:at("runtime", "plugin"):ensure_array():append_unique("plugin.lua")
 assert(doc:commit())
 ```
 
-v0.1 retains parsed comments verbatim, but it is a structural whole-document renderer: comments are emitted ahead of the rewritten JSONC document. It therefore does **not** promise original comment placement or minimal token-range edits (`minimal_edits = false`). Duplicate keys are unsupported. Ordering and formatting are supported.
+Since 0.3 the backend edits by splicing, like `moonstone/alter-json`: comments stay where they are and untouched bytes are kept (`minimal_edits = true`). A comment inside a value that is replaced as a whole goes with it, and a new entry appended to an object or array lands before a comment that follows its last element. Duplicate keys are unsupported.

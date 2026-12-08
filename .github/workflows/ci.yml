@@ -43,7 +43,7 @@ jobs:
           echo "$GITHUB_WORKSPACE/.ci/moonstone/zig-out/bin" >> "$GITHUB_PATH"
       - name: Synchronize workspace for this runner target
         run: |
-          for project in . host json-backend toml-backend jsonc-backend; do
+          for project in . host json-backend toml-backend jsonc-backend mcoptions-backend; do
             moon -C "$project" remove moonstone/ballad --no-sync
             moon -C "$project" add "path:$GITHUB_WORKSPACE/.ci/ballad" --tool --no-sync
           done

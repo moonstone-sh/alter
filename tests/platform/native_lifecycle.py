@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='alter lifecycle ') as directory:
         result = subprocess.run([moon, '-C', str(project), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         assert result.returncode == 0, (args, result.stdout, result.stderr)
         print(result.stdout)
-    for project in (root, *(root/name for name in ('host','json-backend','toml-backend','jsonc-backend'))):
+    for project in (root, *(root/name for name in ('host','json-backend','toml-backend','jsonc-backend','mcoptions-backend'))):
         run(project, 'remove', 'moonstone/ballad', '--no-sync')
         run(project, 'add', 'path:'+ballad.as_posix(), '--tool', '--no-sync')
         run(project, 'sync')
@@ -30,12 +30,12 @@ with tempfile.TemporaryDirectory(prefix='alter lifecycle ') as directory:
     run(root, 'exec', '--', 'lua', '-e', 'package.path=[['+paths+']]..package.path; dofile("test_all.lua")')
     run(root, 'exec', '--', 'ballad', 'play', 'partiture.lua')
     packages = list((root/'dist/orbit').rglob('package.toml'))
-    assert len(packages) == 4, packages
+    assert len(packages) == 5, packages
     archives = list((root/'dist/orbit').rglob('*.tar.gz'))
-    assert len(archives) == 4, archives
+    assert len(archives) == 5, archives
     contents = []
     for archive in archives:
         with tarfile.open(archive) as bundle:
             contents.extend(bundle.getnames())
     assert any(name.endswith('alter/file_replace@windows.lua') for name in contents), contents
-print('PASS: Alter edits, orbit export, and all four source archives')
+print('PASS: Alter edits, orbit export, and all five source archives')

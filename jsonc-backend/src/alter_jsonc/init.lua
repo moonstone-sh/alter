@@ -9,7 +9,7 @@ local backend = {
         ordering = true,
         formatting = true,
         duplicate_keys = false,
-        minimal_edits = false,
+        minimal_edits = true,
     },
 }
 

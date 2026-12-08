@@ -19,6 +19,7 @@ return ballad.partiture(function(p)
         { from = package_orbit("json-backend"), to = "alter-json" },
         { from = package_orbit("jsonc-backend"), to = "alter-jsonc" },
         { from = package_orbit("toml-backend"), to = "alter-toml" },
+        { from = package_orbit("mcoptions-backend"), to = "alter-mcoptions" },
     })
     p.sink.directory(suite, { out = "dist/orbit", file_graph = true, product = "release" })
 end)

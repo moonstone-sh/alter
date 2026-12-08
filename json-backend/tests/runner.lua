@@ -84,6 +84,7 @@ end
 local specs = {
     "conformance_spec",
     "json_specific_spec",
+    "minimal_edit_spec",
     "isolation_spec",
 }
 

@@ -84,6 +84,7 @@ end
 local specs = {
     "conformance_spec",
     "toml_specific_spec",
+    "toml_lossless_spec",
     "isolation_spec",
 }
 

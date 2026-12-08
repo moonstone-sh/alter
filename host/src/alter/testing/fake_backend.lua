@@ -227,7 +227,8 @@ local function simple_serialize(v)
         end
         table.sort(sorted_keys)
         for _, key in ipairs(sorted_keys) do
-            table.insert(parts, string.format("%s: %s", key, simple_serialize(v[key])))
+            -- Quoted keys keep the output parseable, so tests can round-trip files.
+            table.insert(parts, string.format("%q: %s", key, simple_serialize(v[key])))
         end
         return "{" .. table.concat(parts, ", ") .. "}"
     elseif k == "none" then

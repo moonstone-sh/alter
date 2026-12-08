@@ -75,6 +75,15 @@ function conformance.run(opts)
         assert(doc:changed() == false, "Navigation must not mark document as changed")
     end)
 
+    if opts.flat then
+        conformance.run_flat(opts, test, assert_contract)
+        return {
+            total = total,
+            passed = passed,
+            failures = failures,
+        }
+    end
+
     -- 4. Mutation IR conformance & all 8 operations
     test("Mutation IR set scalar and nested", function()
         local doc = alter.parse(opts.empty_text or "{}", backend)
@@ -183,6 +192,79 @@ function conformance.run(opts)
         passed = passed,
         failures = failures,
     }
+end
+
+-- Flat backends (key/value files such as Minecraft's options.txt): one level
+-- of string keys, scalar values. Nesting and arrays must be structured
+-- conflicts, never silent rewrites.
+function conformance.run_flat(opts, test, assert_contract)
+    local backend = opts.backend
+    local empty = opts.empty_text or ""
+
+    test("Flat: set scalars and read them back as text", function()
+        local doc = alter.parse(empty, backend)
+        doc:at("name"):set("alter-test")
+        doc:at("count"):set(3)
+        for _, m in ipairs(doc:mutations()) do assert_contract(contracts.Mutation, m, "Mutation") end
+        local text, res = doc:render()
+        assert(res.changed == true, "Expected changed = true")
+        assert_contract(contracts.RenderResult, res, "RenderResult")
+        local doc2 = alter.parse(text, backend)
+        assert(doc2:at("name"):get() == "alter-test", "set string must read back")
+        assert(doc2:at("count"):get() == "3", "set number must read back as its text")
+    end)
+
+    test("Flat: merge at the root sets every key", function()
+        local doc = alter.parse(opts.sample_text or empty, backend)
+        doc:at():merge({ age = 30, city = "Wonderland" })
+        local text, res = doc:render()
+        assert(res.changed == true)
+        assert(text:find("30") and text:find("Wonderland"), "Merged keys should be present")
+    end)
+
+    test("Flat: remove key", function()
+        local doc = alter.parse(opts.remove_sample_text, backend)
+        doc:at("a"):remove()
+        local text = doc:render()
+        local doc2 = alter.parse(text, backend)
+        assert(doc2:at("a"):exists() == false, "Key 'a' should be removed")
+        assert(doc2:at("b"):exists() == true, "Key 'b' should remain")
+    end)
+
+    test("Flat: idempotence on repeat execution", function()
+        local doc = alter.parse(empty, backend)
+        doc:at("k"):set("v")
+        local commit1 = doc:commit()
+        assert(commit1.changed == true)
+        assert_contract(contracts.CommitResult, commit1, "CommitResult")
+        local doc2 = alter.parse(commit1.text, backend)
+        doc2:at("k"):set("v")
+        local commit2 = doc2:commit()
+        assert(commit2.changed == false, "Second commit must be changed = false")
+        assert(commit2.text == commit1.text, "Text must be byte-identical")
+    end)
+
+    test("Flat: nesting and arrays are structured conflicts", function()
+        for _, stage in ipairs({
+            function(doc) doc:at("k", "child"):set(1) end,
+            function(doc) doc:at("k"):ensure_object() end,
+            function(doc) doc:at("k"):append("x") end,
+        }) do
+            local doc = alter.parse(opts.scalar_conflict_text, backend)
+            stage(doc)
+            local text, err = doc:render()
+            assert(text == nil, "Render should fail")
+            assert_contract(contracts.Conflict, err, "Conflict")
+        end
+    end)
+
+    test("Flat: rollback clears staged mutations", function()
+        local doc = alter.parse(empty, backend)
+        doc:at("temp"):set(123)
+        doc:rollback()
+        assert(#doc:mutations() == 0)
+        assert(doc:changed() == false)
+    end)
 end
 
 return conformance

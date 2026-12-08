@@ -80,7 +80,7 @@ jobs:
           set -eu
           expected="${RELEASE_TAG#v}"
           test "$expected" = "$(sed -n 's/^version = "\(.*\)"$/\1/p' moonstone.toml | head -1)"
-          for manifest in host/moonstone.toml json-backend/moonstone.toml jsonc-backend/moonstone.toml toml-backend/moonstone.toml; do
+          for manifest in host/moonstone.toml json-backend/moonstone.toml jsonc-backend/moonstone.toml toml-backend/moonstone.toml mcoptions-backend/moonstone.toml; do
             actual="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$manifest" | head -1)"
             test "$actual" = "$expected"
           done
@@ -95,7 +95,8 @@ jobs:
             host/dist/registry \
             json-backend/dist/registry \
             toml-backend/dist/registry \
-            jsonc-backend/dist/registry; do
+            jsonc-backend/dist/registry \
+            mcoptions-backend/dist/registry; do
             asset="$(find "$package_dir" -maxdepth 1 -type f -name '*.tar.*' -print -quit)"
             test -n "$asset"
             gh release upload "$RELEASE_TAG" "$asset" --clobber
@@ -112,7 +113,8 @@ jobs:
             host/dist/registry \
             json-backend/dist/registry \
             toml-backend/dist/registry \
-            jsonc-backend/dist/registry; do
+            jsonc-backend/dist/registry \
+            mcoptions-backend/dist/registry; do
             # A first publication is private until its owner completes the
             # registry's interactive visibility change. Upload a registry-owned
             # blob so the same release path is valid before and after promotion.

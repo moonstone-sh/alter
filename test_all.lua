@@ -1,4 +1,4 @@
-package.path = "host/src/?.lua;host/src/?/init.lua;host/?.lua;host/?/init.lua;host/contracts/?.lua;host/contracts/?/init.lua;host/tests/?.lua;json-backend/src/?.lua;json-backend/src/?/init.lua;json-backend/tests/?.lua;jsonc-backend/src/?.lua;jsonc-backend/src/?/init.lua;toml-backend/src/?.lua;toml-backend/src/?/init.lua;toml-backend/tests/?.lua;tests/?.lua;host/.moonstone/env/share/lua/5.4/?.lua;host/.moonstone/env/share/lua/5.4/?/init.lua;../valua/src/?.lua;../valua/src/?/init.lua;" .. package.path
+package.path = "host/src/?.lua;host/src/?/init.lua;host/?.lua;host/?/init.lua;host/contracts/?.lua;host/contracts/?/init.lua;host/tests/?.lua;json-backend/src/?.lua;json-backend/src/?/init.lua;json-backend/tests/?.lua;jsonc-backend/src/?.lua;jsonc-backend/src/?/init.lua;toml-backend/src/?.lua;toml-backend/src/?/init.lua;toml-backend/tests/?.lua;mcoptions-backend/src/?.lua;mcoptions-backend/src/?/init.lua;mcoptions-backend/tests/?.lua;tests/?.lua;host/.moonstone/env/share/lua/5.4/?.lua;host/.moonstone/env/share/lua/5.4/?/init.lua;../valua/src/?.lua;../valua/src/?/init.lua;" .. package.path
 
 print("==========================================================")
 print("             RUNNING ALL ALTER TEST SUITES                ")
@@ -90,6 +90,7 @@ print("=== 1. Alter Host Specs ===")
 run_spec("host.document_spec")
 run_spec("host.navigation_spec")
 run_spec("host.conflict_spec")
+run_spec("host.transaction_spec")
 run_spec("contracts.schemas_spec")
 run_spec("contracts.luacats_sync_spec")
 run_spec("isolation.runtime_dep_spec")
@@ -97,12 +98,19 @@ run_spec("isolation.runtime_dep_spec")
 print("\n=== 2. JSON Backend Specs ===")
 run_spec("json-backend.tests.conformance_spec")
 run_spec("json-backend.tests.json_specific_spec")
+run_spec("json-backend.tests.minimal_edit_spec")
 run_spec("json-backend.tests.isolation_spec")
 
 print("\n=== 3. TOML Backend Specs ===")
 run_spec("toml-backend.tests.conformance_spec")
 run_spec("toml-backend.tests.toml_specific_spec")
+run_spec("toml-backend.tests.toml_lossless_spec")
 run_spec("toml-backend.tests.isolation_spec")
+
+print("\n=== 3a. Minecraft options Backend Specs ===")
+run_spec("mcoptions-backend.tests.conformance_spec")
+run_spec("mcoptions-backend.tests.mcoptions_spec")
+run_spec("mcoptions-backend.tests.isolation_spec")
 
 print("\n=== 3b. JSONC Backend Specs ===")
 do
@@ -169,7 +177,8 @@ describe("End-to-End Real Document Mutations", function()
         assert_true(res1.changed)
         assert_match(res1.text, "# Manifest")
         assert_match(res1.text, 'version = "0.2.0"')
-        assert_match(res1.text, 'moonstone/valua = "%^0.2.2"')
+        -- '/' is not allowed in a bare key: the key must be quoted.
+        assert_match(res1.text, '"moonstone/valua" = "%^0.2.2"')
 
         -- Second run on result text
         local doc2 = alter.parse(res1.text, toml)
@@ -179,6 +188,71 @@ describe("End-to-End Real Document Mutations", function()
         local res2 = doc2:commit()
         assert_false(res2.changed, "Second commit must report changed = false")
         assert_equal(res2.bytes_written, 0)
+    end)
+end)
+
+print("\n=== 5. modman scenarios (fixtures follow modman's tests, not a real .minecraft) ===")
+describe("modman: options.txt + Sodium JSON + launcher profile in one transaction", function()
+    local mcoptions = require("alter_mcoptions")
+    local function tmp(tag)
+        local p = os.tmpname()
+        os.remove(p)
+        return p .. "-modman-" .. tag
+    end
+    local function write(path, text)
+        local f = assert(io.open(path, "wb")); f:write(text); f:close()
+    end
+    local function read(path)
+        local f = io.open(path, "rb"); if not f then return nil end
+        local t = f:read("*a"); f:close(); return t
+    end
+    local OPTIONS = 'version:3465\nao:true\nrenderClouds:"true"\n# a line the game would not write\nlastServer:mc.example.org:25565\n'
+    local SODIUM = '{"quality":{"weather_quality":"DEFAULT","enable_vignette":true},"advanced":{"cpu_render_ahead_limit":3}}'
+    local PROFILES = '{\n  "profiles" : {\n    "ww" : {\n      "lastVersionId" : "fabric-loader-0.20.1-1.16.5",\n      "name" : "Witchcraft"\n    }\n  },\n  "settings" : {},\n  "version" : 3\n}'
+
+    local function stage(paths, fs)
+        local opts_doc = assert(alter.open(paths.options, { backend = mcoptions, fs = fs }))
+        opts_doc:at("renderClouds"):set('"fast"')
+        opts_doc:at("particles"):set(1)
+        local sodium = assert(alter.open(paths.sodium, { backend = json, fs = fs }))
+        sodium:at("quality", "enable_vignette"):set(false)
+        local profiles = assert(alter.open(paths.profiles, { backend = json, fs = fs, backup = ".modman-bak" }))
+        profiles:at("profiles", "modman-fx"):merge({ name = "FX", lastVersionId = "1.21.1", type = "custom" })
+        return { opts_doc, sodium, profiles }
+    end
+
+    it("commits all three and keeps every untouched byte", function()
+        local paths = { options = tmp("options.txt"), sodium = tmp("sodium.json"), profiles = tmp("profiles.json") }
+        write(paths.options, OPTIONS); write(paths.sodium, SODIUM); write(paths.profiles, PROFILES)
+        local results = assert(alter.commit_all(stage(paths)))
+        assert_equal(read(paths.options), 'version:3465\nao:true\nrenderClouds:"fast"\n# a line the game would not write\nlastServer:mc.example.org:25565\nparticles:1\n')
+        assert_equal(read(paths.sodium), SODIUM:gsub('"enable_vignette":true', '"enable_vignette":false'))
+        assert_equal(read(paths.profiles .. ".modman-bak"), PROFILES)
+        assert_equal(results[3].backup, paths.profiles .. ".modman-bak")
+        local text = read(paths.profiles)
+        assert_true(text:find('"ww" : {', 1, true) ~= nil, "other profiles keep the launcher's style")
+        assert_true(text:find('"modman-fx" : {', 1, true) ~= nil, "the new profile follows it")
+        for _, p in pairs(paths) do os.remove(p) end
+        os.remove(paths.profiles .. ".modman-bak")
+    end)
+
+    it("restores options.txt and Sodium when the launcher file cannot be replaced", function()
+        local paths = { options = tmp("options2.txt"), sodium = tmp("sodium2.json"), profiles = tmp("profiles2.json") }
+        write(paths.options, OPTIONS); write(paths.sodium, SODIUM); write(paths.profiles, PROFILES)
+        local fs = {
+            replace = function(src, dst)
+                if dst == paths.profiles then return nil, "injected" end
+                return require("alter.fs").replace(src, dst)
+            end,
+        }
+        local results, err = alter.commit_all(stage(paths, fs))
+        assert_nil(results)
+        assert_true(err.cause.rolled_back)
+        assert_equal(read(paths.options), OPTIONS)
+        assert_equal(read(paths.sodium), SODIUM)
+        assert_equal(read(paths.profiles), PROFILES)
+        for _, p in pairs(paths) do os.remove(p) end
+        os.remove(paths.profiles .. ".modman-bak")
     end)
 end)
 

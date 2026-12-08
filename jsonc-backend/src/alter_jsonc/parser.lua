@@ -3,9 +3,9 @@ local errors = require("alter.errors")
 
 local parser = {}
 
----Replace JSONC comments with whitespace while preserving line positions.
----The original comment tokens are retained by the document for stable content
----preservation even when a surrounding JSON value is rewritten.
+---Blank out JSONC comments (spaces, newlines kept) so every byte keeps its
+---position: the JSON parser reads the blanked copy and renders untouched
+---parts, comments included, from the original text.
 local function strip_comments(text)
     local out, comments = {}, {}
     local i, len, in_string, escaped = 1, #text, false, false
@@ -24,18 +24,21 @@ local function strip_comments(text)
         elseif c == "/" and next_c == "/" then
             local start = i
             while i <= len and text:sub(i, i) ~= "\n" do
+                out[#out + 1] = " "
                 i = i + 1
             end
             comments[#comments + 1] = text:sub(start, i - 1)
         elseif c == "/" and next_c == "*" then
             local start = i
+            out[#out + 1] = "  "
             i = i + 2
             while i <= len - 1 and not (text:sub(i, i) == "*" and text:sub(i + 1, i + 1) == "/") do
                 local ch = text:sub(i, i)
-                if ch == "\n" then out[#out + 1] = "\n" end
+                out[#out + 1] = (ch == "\n" or ch == "\r") and ch or " "
                 i = i + 1
             end
             if i > len - 1 then return nil, "unterminated block comment" end
+            out[#out + 1] = "  "
             i = i + 2
             comments[#comments + 1] = text:sub(start, i - 1)
         else
@@ -51,11 +54,11 @@ function parser.parse(text)
     if not json then
         return nil, errors.error("parse_error", "Invalid JSONC: " .. comments_or_err)
     end
-    local ok, ast_or_err = pcall(json_parser.parse, json)
-    if not ok then
-        return nil, errors.error("parse_error", "Invalid JSONC: " .. tostring(ast_or_err))
+    local ast, err = json_parser.parse(json, { source = text })
+    if not ast then
+        return nil, errors.error("parse_error", "Invalid JSONC: " .. tostring(err and err.message))
     end
-    return ast_or_err, comments_or_err
+    return ast, comments_or_err
 end
 
 return parser

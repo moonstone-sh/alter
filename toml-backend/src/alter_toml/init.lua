@@ -19,11 +19,12 @@ local TomlBackend = {
 ---@return alter.BackendDocument|nil document
 ---@return alter.Error|nil err
 function TomlBackend.parse(text, opts)
-    local ok, ast_or_err = pcall(parser.parse, text or "")
+    local ok, parsed = pcall(parser.parse, text or "")
     if not ok then
-        return nil, errors.error("parse_error", "Failed to parse TOML: " .. tostring(ast_or_err))
+        local message = type(parsed) == "table" and parsed.message or tostring(parsed)
+        return nil, errors.error("parse_error", "Failed to parse TOML: " .. message)
     end
-    return TomlDocument.new(ast_or_err, text), nil
+    return TomlDocument.new(parsed), nil
 end
 
 return TomlBackend
