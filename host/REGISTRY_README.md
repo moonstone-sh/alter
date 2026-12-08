@@ -34,4 +34,6 @@ require("alter.testing.backend_conformance").run({
 })
 ```
 
+`alter.open` documents refuse to overwrite a file another writer changed since it was read (error kind `"stale"`), or replay their mutations on the new text with `on_stale = "rebase"`. `backup = true` (or a suffix such as `".modman-bak"`) keeps the previous file. `alter.commit_all(docs)` commits several documents as one transaction and restores already-replaced files when a later replacement fails. `alter.edit(path, opts, fn)` opens, edits and commits in one call.
+
 Valua schemas are used for development-time contract validation and conformance; Alter does not require Valua at runtime.

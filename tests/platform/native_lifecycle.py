@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='alter lifecycle ') as directory:
         result = subprocess.run([moon, '-C', str(project), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         assert result.returncode == 0, (args, result.stdout, result.stderr)
         print(result.stdout)
-    for project in (root, *(root/name for name in ('host','json-backend','toml-backend','jsonc-backend'))):
+    for project in (root, *(root/name for name in ('host','json-backend','toml-backend','jsonc-backend','mcoptions-backend'))):
         run(project, 'remove', 'moonstone/ballad', '--no-sync')
         run(project, 'add', 'path:'+ballad.as_posix(), '--tool', '--no-sync')
         run(project, 'sync')
