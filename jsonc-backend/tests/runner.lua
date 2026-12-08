@@ -30,4 +30,20 @@ doc2:at("runtime", "plugin"):ensure_array():append_unique("valua-plugin.lua")
 local again = assert(doc2:commit())
 assert(not again.changed)
 assert(again.text == result.text)
+-- Comments stay where they were; only the edited tokens change.
+assert(result.text == [[// project settings
+{
+  /* existing tooling */
+  "runtime": {
+    "plugin": ["existing-plugin.lua", "valua-plugin.lua"],
+    "version": "Lua 5.4"
+  }
+}
+]], result.text)
+
+-- Trailing commas and inline comments survive an edit elsewhere.
+local trailing = '{\n  "a": 1, // one\n  "b": [1, 2,],\n}\n'
+local tdoc = assert(alter.parse(trailing, jsonc))
+tdoc:at("a"):set(2)
+assert(tdoc:render() == '{\n  "a": 2, // one\n  "b": [1, 2,],\n}\n', tdoc:render())
 print("JSONC backend tests passed")

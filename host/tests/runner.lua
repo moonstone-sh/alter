@@ -85,6 +85,7 @@ local specs = {
     "host.document_spec",
     "host.navigation_spec",
     "host.conflict_spec",
+    "host.transaction_spec",
     "contracts.schemas_spec",
     "contracts.luacats_sync_spec",
     "isolation.runtime_dep_spec",

@@ -51,6 +51,8 @@
 ---@field mutations alter.Mutation[]
 ---@field text string
 ---@field bytes_written integer
+---@field rebased? boolean true when staged mutations were replayed on text another writer left on disk
+---@field backup? string path of the backup written before replacing the file
 
 ---@class alter.RenderResult
 ---@field changed boolean
@@ -70,17 +72,35 @@
 ---@field capabilities alter.BackendCapabilities
 ---@field parse fun(text: string, opts?: table): alter.BackendDocument|nil, alter.Error|nil
 
+---Filesystem operations used by alter.open and commits. Inject any subset
+---through `fs`; missing operations use the defaults. None of them raises.
 ---@class alter.FileSystem
----@field write_file_atomic fun(path: string, text: string): boolean|nil, string|nil
+---@field read_file? fun(path: string): string|nil, string|nil nil when the file does not exist
+---@field write_file? fun(path: string, text: string): true|nil, string|nil
+---@field replace? fun(source: string, destination: string): true|nil, string|nil replace without a missing-file gap
+---@field remove? fun(path: string): true|nil, string|nil
+---@field temp_path? fun(path: string): string sibling temporary path
+---@field write_file_atomic? fun(path: string, text: string): boolean|nil, string|nil replaces write_file + replace when given
+
+---@alias alter.OnStale
+---| '"error"' # refuse the commit with a "stale" error (default)
+---| '"rebase"' # replay the staged mutations on the file's new text
+
+---@class alter.CommitOptions
+---@field backup? boolean|string keep the previous file: true for "<path>.bak", or a suffix such as ".modman-bak"
+---@field on_stale? alter.OnStale what to do when the file changed since it was read
+---@field fs? alter.FileSystem
 
 ---@class alter.ParseOptions
 ---@field filepath? string
 ---@field fs? alter.FileSystem
+---@field default_text? string
+---@field backup? boolean|string default for commits, see alter.CommitOptions
+---@field on_stale? alter.OnStale default for commits, see alter.CommitOptions
 
 ---@class alter.OpenOptions: alter.ParseOptions
 ---@field backend alter.Backend
 ---@field create? boolean
----@field default_text? string
 
 ---@class alter.Document
 ---@field at fun(self: alter.Document, ...: alter.PathSegment): alter.Cursor
@@ -92,7 +112,8 @@
 ---@field rollback fun(self: alter.Document): alter.Document
 ---@field changed fun(self: alter.Document): boolean
 ---@field render fun(self: alter.Document): string|nil, alter.RenderResult|alter.Error, alter.BackendDocument|nil
----@field commit fun(self: alter.Document): alter.CommitResult|nil, alter.Error|alter.Conflict|nil
+---@field filepath fun(self: alter.Document): string|nil
+---@field commit fun(self: alter.Document, opts?: alter.CommitOptions): alter.CommitResult|nil, alter.Error|alter.Conflict|nil
 
 ---@class alter.Cursor
 ---@field at fun(self: alter.Cursor, ...: alter.PathSegment): alter.Cursor
@@ -116,5 +137,7 @@
 ---@field parse fun(text: string, backend: alter.Backend, opts?: alter.ParseOptions): alter.Document|nil, alter.Error|nil
 ---@field create fun(backend: alter.Backend, opts?: alter.ParseOptions): alter.Document|nil, alter.Error|nil
 ---@field open fun(filepath: string, opts: alter.OpenOptions): alter.Document|nil, alter.Error|nil
+---@field commit_all fun(docs: alter.Document[], opts?: alter.CommitOptions): alter.CommitResult[]|nil, alter.Error|alter.Conflict|nil
+---@field edit fun(filepath: string, opts: alter.OpenOptions, fn: fun(doc: alter.Document): boolean|nil): alter.CommitResult|nil, alter.Error|alter.Conflict|nil
 
 return {}

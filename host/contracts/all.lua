@@ -65,6 +65,8 @@ local CommitResult = v.object({
     mutations = v.array(Mutation),
     text = v.string(),
     bytes_written = v.integer(),
+    rebased = v.optional(v.boolean()),
+    backup = v.optional(v.string()),
 })
 contracts.CommitResult = CommitResult
 ---@valua-alias alter.CommitResult CommitResult

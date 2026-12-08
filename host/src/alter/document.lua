@@ -14,6 +14,14 @@ function Document.new(opts)
     self._original_text = opts.original_text or ""
     self._mutations = {}
     self._fs = opts.fs
+    self._parse_opts = opts.parse_opts
+    -- What the file held when it was read (nil: it did not exist). Only
+    -- documents from alter.open know it; commits compare it with the disk.
+    self._base_known = opts.base_known or false
+    self._base_text = opts.base_text
+    self._default_text = opts.default_text or ""
+    self._backup = opts.backup
+    self._on_stale = opts.on_stale
     return self
 end
 
@@ -94,55 +102,30 @@ function Document:render()
     return rendered_text, render_result, working_doc
 end
 
-function Document:commit()
-    local rendered_text, render_result, working_doc = self:render()
-    if not rendered_text then
-        return nil, render_result -- render_result contains error
+---Re-parses the document from `disk` (nil: the file is gone, so the default
+---text) and replays the staged mutations on it.
+function Document:_rebase(disk)
+    local text = disk or self._default_text
+    local backend_doc, err = self._backend.parse(text, self._parse_opts)
+    if not backend_doc then
+        return nil, err or errors.error("parse_error", "Failed to parse the file's new text")
     end
+    self._backend_doc = backend_doc
+    self._original_text = text
+    self._base_text = disk
+    return self:render()
+end
 
-    local bytes_written = 0
-    if render_result.changed and self._filepath then
-        local fs = self._fs
-        if fs and fs.write_file_atomic then
-            local ok, err = fs.write_file_atomic(self._filepath, rendered_text)
-            if not ok then
-                return nil, errors.error("io_error", "Failed to write file: " .. tostring(err), nil, err)
-            end
-        else
-            -- Default atomic write
-            local tmp_path = self._filepath .. ".tmp." .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
-            local f, err = io.open(tmp_path, "wb")
-            if not f then
-                return nil, errors.error("io_error", "Failed to open tmp file: " .. tostring(err), nil, err)
-            end
-            local written, write_err = f:write(rendered_text)
-            local closed, close_err = f:close()
-            if not written or not closed then
-                os.remove(tmp_path)
-                return nil, errors.error("io_error", "Failed to write tmp file: " .. tostring(write_err or close_err))
-            end
-            local ren_ok, ren_err = require("alter.file_replace")(tmp_path, self._filepath)
-            if not ren_ok then
-                os.remove(tmp_path)
-                return nil, errors.error("io_error", "Failed to commit atomic rename: " .. tostring(ren_err), nil, ren_err)
-            end
-        end
-        bytes_written = #rendered_text
-    end
+---The file this document writes to, if any.
+function Document:filepath()
+    return self._filepath
+end
 
-    -- Update active document state to committed state
-    self._original_text = rendered_text
-    self._backend_doc = working_doc
-    self._mutations = {}
-
-    local commit_result = {
-        changed = render_result.changed,
-        mutations = render_result.mutations,
-        text = rendered_text,
-        bytes_written = bytes_written,
-    }
-
-    return commit_result
+---@param opts? alter.CommitOptions
+function Document:commit(opts)
+    local results, err = require("alter.commit").all({ self }, opts)
+    if not results then return nil, err end
+    return results[1]
 end
 
 return Document

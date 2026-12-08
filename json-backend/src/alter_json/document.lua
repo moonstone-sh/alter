@@ -1,4 +1,3 @@
-local parser = require("alter_json.parser")
 local serializer = require("alter_json.serializer")
 local mutator = require("alter_json.mutator")
 
@@ -6,16 +5,13 @@ local mutator = require("alter_json.mutator")
 local JsonDocument = {}
 JsonDocument.__index = JsonDocument
 
-function JsonDocument.new(ast, raw_text)
-    return setmetatable({
-        _ast = ast,
-        _raw_text = raw_text,
-    }, JsonDocument)
+---@param ast table document wrapper from alter_json.parser
+function JsonDocument.new(ast)
+    return setmetatable({ _ast = ast }, JsonDocument)
 end
 
 function JsonDocument:resolve(path)
-    local node = mutator.resolve_node(self._ast, path)
-    return node
+    return mutator.resolve_node(self._ast.root, path)
 end
 
 function JsonDocument:kind_at(path)
@@ -39,7 +35,7 @@ function JsonDocument:render()
 end
 
 function JsonDocument:clone()
-    return JsonDocument.new(mutator.clone_ast(self._ast), self._raw_text)
+    return JsonDocument.new(mutator.clone_ast(self._ast))
 end
 
 return JsonDocument

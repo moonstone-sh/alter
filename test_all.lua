@@ -1,4 +1,4 @@
-package.path = "host/src/?.lua;host/src/?/init.lua;host/?.lua;host/?/init.lua;host/contracts/?.lua;host/contracts/?/init.lua;host/tests/?.lua;json-backend/src/?.lua;json-backend/src/?/init.lua;json-backend/tests/?.lua;jsonc-backend/src/?.lua;jsonc-backend/src/?/init.lua;toml-backend/src/?.lua;toml-backend/src/?/init.lua;toml-backend/tests/?.lua;tests/?.lua;host/.moonstone/env/share/lua/5.4/?.lua;host/.moonstone/env/share/lua/5.4/?/init.lua;../valua/src/?.lua;../valua/src/?/init.lua;" .. package.path
+package.path = "host/src/?.lua;host/src/?/init.lua;host/?.lua;host/?/init.lua;host/contracts/?.lua;host/contracts/?/init.lua;host/tests/?.lua;json-backend/src/?.lua;json-backend/src/?/init.lua;json-backend/tests/?.lua;jsonc-backend/src/?.lua;jsonc-backend/src/?/init.lua;toml-backend/src/?.lua;toml-backend/src/?/init.lua;toml-backend/tests/?.lua;mcoptions-backend/src/?.lua;mcoptions-backend/src/?/init.lua;mcoptions-backend/tests/?.lua;tests/?.lua;host/.moonstone/env/share/lua/5.4/?.lua;host/.moonstone/env/share/lua/5.4/?/init.lua;../valua/src/?.lua;../valua/src/?/init.lua;" .. package.path
 
 print("==========================================================")
 print("             RUNNING ALL ALTER TEST SUITES                ")
@@ -90,6 +90,7 @@ print("=== 1. Alter Host Specs ===")
 run_spec("host.document_spec")
 run_spec("host.navigation_spec")
 run_spec("host.conflict_spec")
+run_spec("host.transaction_spec")
 run_spec("contracts.schemas_spec")
 run_spec("contracts.luacats_sync_spec")
 run_spec("isolation.runtime_dep_spec")
@@ -97,12 +98,18 @@ run_spec("isolation.runtime_dep_spec")
 print("\n=== 2. JSON Backend Specs ===")
 run_spec("json-backend.tests.conformance_spec")
 run_spec("json-backend.tests.json_specific_spec")
+run_spec("json-backend.tests.minimal_edit_spec")
 run_spec("json-backend.tests.isolation_spec")
 
 print("\n=== 3. TOML Backend Specs ===")
 run_spec("toml-backend.tests.conformance_spec")
 run_spec("toml-backend.tests.toml_specific_spec")
 run_spec("toml-backend.tests.isolation_spec")
+
+print("\n=== 3a. Minecraft options Backend Specs ===")
+run_spec("mcoptions-backend.tests.conformance_spec")
+run_spec("mcoptions-backend.tests.mcoptions_spec")
+run_spec("mcoptions-backend.tests.isolation_spec")
 
 print("\n=== 3b. JSONC Backend Specs ===")
 do

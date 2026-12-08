@@ -1,5 +1,8 @@
 local JsonDocument = require("alter_json.document")
 
+---A JSON document whose source keeps its comments: the JSON renderer copies
+---untouched text verbatim, so comments stay where they were. A comment inside
+---a value that is replaced as a whole goes with that value.
 ---@class alter.jsonc.Document: alter.BackendDocument
 local JsoncDocument = {}
 JsoncDocument.__index = JsoncDocument
@@ -16,14 +19,6 @@ function JsoncDocument:clone()
     local comments = {}
     for i, comment in ipairs(self._comments) do comments[i] = comment end
     return JsoncDocument.new(clone._ast, comments)
-end
-
-function JsoncDocument:render()
-    local text = JsonDocument.render(self)
-    if #self._comments == 0 then return text end
-    -- Comments are retained verbatim. They are emitted ahead of the rewritten
-    -- document because v0.1 JSONC has structural, not token-range, edits.
-    return table.concat(self._comments, "\n") .. "\n" .. text
 end
 
 return JsoncDocument
