@@ -1,0 +1,13 @@
+version:3465
+ao:true
+graphicsMode:1
+renderClouds:"true"
+particles:0
+resourcePacks:["vanilla","file/Faithful.zip"]
+# a line the game would not write
+key_key.attack:key.mouse.left
+soundCategory_master:0.8
+fov:0.25
+renderDistance:12
+someModSetting:true
+lastServer:mc.example.org:25565
