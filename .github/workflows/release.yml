@@ -120,9 +120,18 @@ jobs:
             # blob so the same release path is valid before and after promotion.
             unset MOONSTONE_ARTIFACT_URL
             if "$package_dir/publish.sh"; then
-              if [ "$BOOTSTRAP_PRIVATE" != "true" ]; then
-                scripts/wait-for-publication.sh "$package_dir/package.toml"
+              if [ "$BOOTSTRAP_PRIVATE" = "true" ]; then
+                continue
               fi
+              # A package that has never been public stays private after its
+              # first upload until the owner promotes it. That must not hold
+              # back the public packages of the same release.
+              package_name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$package_dir/package.toml" | head -1)
+              if ! scripts/package-is-public.sh "$package_name"; then
+                echo "::warning title=Private package::$package_name was published but stays private until its owner promotes it on the registry; skipping the public-resolution check."
+                continue
+              fi
+              scripts/wait-for-publication.sh "$package_dir/package.toml"
             else
               # Retrying a release after a partial publication is safe only
               # when the already-published version is publicly resolvable.
