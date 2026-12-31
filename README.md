@@ -130,3 +130,14 @@ flavor; the current host determines file replacement behavior.
 ## Lua flavors
 
 The editing core and all four backends run on Lua 5.1–5.5 and LuaJIT 2.1. File replacement has a Windows host variant, with an untagged POSIX implementation; see Moonstone's `docs/PROJECT_ENVIRONMENT.md`, "Flavors". Version differences are handled with neutral idioms such as `local unpack = table.unpack or unpack`. Run `lua test_all.lua` under each interpreter before a release; add a variant (always beside a working untagged file) only for code that cannot be written once for every Lua.
+
+## Working from source with Moonstone Next
+
+Use a Ballad build with `moonstone.child` support. Each backend has its own manifest and lock. The root partiture collects five packages under `dist/suite`.
+
+```sh
+moon sync
+sh scripts/sync-local-packages.sh
+moon run test_all.lua
+moon exec -- ballad play partiture.lua
+```
