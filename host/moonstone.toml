@@ -2,7 +2,7 @@ manifest_version = 2
 
 [package]
 name = "moonstone/alter"
-version = "0.3.0"
+version = "0.3.1"
 kind = "lib"
 description = "Alter Host - Structured Document Editing Host"
 
@@ -13,5 +13,5 @@ abi = "5.4"
 
 [[dependencies]]
 name = "moonstone/ballad"
-constraint = "^0.4.0"
+constraint = "^0.6.0"
 role = "tool"
