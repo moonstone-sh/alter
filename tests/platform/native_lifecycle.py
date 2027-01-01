@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='alter lifecycle ') as directory:
     for project in (root, *(root/name for name in ('host','json-backend','toml-backend','jsonc-backend','mcoptions-backend'))):
         run(project, 'remove', 'moonstone/ballad', '--no-sync')
         run(project, 'add', 'path:'+ballad.as_posix(), '--tool', '--no-sync')
-        run(project, 'sync')
+        run(project, 'sync', '--update')
     paths = valua.as_posix()+'/src/?.lua;'+valua.as_posix()+'/src/?/init.lua;'
     run(root, 'exec', '--', 'lua', '-e', 'package.path=[['+paths+']]..package.path; dofile("test_all.lua")')
     run(root, 'exec', '--', 'ballad', 'play', 'partiture.lua')

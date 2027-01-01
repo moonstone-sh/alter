@@ -49,7 +49,7 @@ jobs:
           done
           moon sync --update
       - name: Synchronize local package dependencies
-        run: scripts/sync-local-packages.sh
+        run: scripts/sync-local-packages.sh --update
       - name: Run host and backend tests
         run: |
           moon exec -- lua -e "package.path = [[$GITHUB_WORKSPACE/.ci/valua/src/?.lua;$GITHUB_WORKSPACE/.ci/valua/src/?/init.lua;]] .. package.path; dofile('test_all.lua')"
