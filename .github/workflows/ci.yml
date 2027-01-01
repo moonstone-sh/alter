@@ -17,12 +17,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: moonstone-sh/moonstone
-          ref: 6240fc47de7ae5931194e6e60c5903d2e1b40ed5 # Moonstone 0.11.7
+          ref: ${{ vars.MOONSTONE_REF || '951e34b71c83eb3aa993a0e8e0a9dc25a3a8edec' }}
           path: .ci/moonstone
       - uses: actions/checkout@v4
         with:
           repository: moonstone-sh/ballad
-          ref: af29ad4224bcd7ec48c371154fbc3b46fb29a9e5
+          ref: ${{ vars.BALLAD_REF || 'dbfeaaabf4eca2d545417408e5c77d40a7840f09' }}
           path: .ci/ballad
       - uses: actions/checkout@v4
         with:
@@ -49,12 +49,12 @@ jobs:
           done
           moon sync --update
       - name: Synchronize local package dependencies
-        run: scripts/sync-local-packages.sh
+        run: scripts/sync-local-packages.sh --update
       - name: Run host and backend tests
         run: |
           moon exec -- lua -e "package.path = [[$GITHUB_WORKSPACE/.ci/valua/src/?.lua;$GITHUB_WORKSPACE/.ci/valua/src/?/init.lua;]] .. package.path; dofile('test_all.lua')"
-      - name: Export the complete orbit
-        run: moon run package
+      - name: Export the complete suite
+        run: moon exec -- ballad play partiture.lua
       - name: Export release packages
         env:
           BALLAD_ROOT: ${{ github.workspace }}/.ci/ballad
@@ -63,19 +63,19 @@ jobs:
         run: scripts/verify-release-descriptors.sh
 
   windows:
-    name: Native Windows edits and orbit exports
+    name: Native Windows edits and suite exports
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: moonstone-sh/moonstone
-          ref: 6240fc47de7ae5931194e6e60c5903d2e1b40ed5 # Moonstone 0.11.7
+          ref: ${{ vars.MOONSTONE_REF || '951e34b71c83eb3aa993a0e8e0a9dc25a3a8edec' }}
           path: .ci/moonstone
       - uses: actions/checkout@v4
         with:
           repository: moonstone-sh/ballad
-          ref: af29ad4224bcd7ec48c371154fbc3b46fb29a9e5
+          ref: ${{ vars.BALLAD_REF || 'dbfeaaabf4eca2d545417408e5c77d40a7840f09' }}
           path: .ci/ballad
       - uses: actions/checkout@v4
         with:
